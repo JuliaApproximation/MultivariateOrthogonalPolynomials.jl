@@ -120,7 +120,7 @@ function getindex(P::TriangleWeight, xy::StaticVector{2})
     x^P.a * y^P.b * (1-x-y)^P.c
 end
 
-all(::typeof(isone), w::TriangleWeight) = iszero(w.a) && iszero(w.b) && iszero(w.c)
+_all(::typeof(isone), w::TriangleWeight, ::Colon) = iszero(w.a) && iszero(w.b) && iszero(w.c)
 ==(w::TriangleWeight, v::TriangleWeight) = w.a == v.a && w.b == v.b && w.c == v.c
 
 ==(wA::WeightedTriangle, B::JacobiTriangle) = wA.P == B == JacobiTriangle(0,0,0)

@@ -290,6 +290,8 @@ import ContinuumArrays: broadcastbasis, basis, coefficients, itransform, plan_it
                 ZernikeWeight{Float64}() == ZernikeWeight{Float64}(0)
         @test ZernikeWeight(1) ≠ ZernikeWeight()
         @test ZernikeWeight() ≡ copy(ZernikeWeight())
+        @test all(isone, ZernikeWeight())
+        @test !all(isone, ZernikeWeight(1))
 
         @test AbstractQuasiArray{ComplexF64}(Zernike()) ≡ AbstractQuasiMatrix{ComplexF64}(Zernike()) ≡ Zernike{ComplexF64}()
         @test AbstractQuasiArray{ComplexF64}(Zernike(0.2)) ≡ AbstractQuasiMatrix{ComplexF64}(Zernike(0.2)) ≡ Zernike{ComplexF64}(0.2)

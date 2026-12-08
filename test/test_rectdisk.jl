@@ -10,6 +10,8 @@ import MultivariateOrthogonalPolynomials: WeightedDunklXuDisk
         P = DunklXuDisk()
         @test copy(P) ≡ P
         @test P ≠ DunklXuDisk(0.123)
+        @test all(isone, DunklXuDiskWeight(0))
+        @test !all(isone, DunklXuDiskWeight(0.123))
 
         xy = axes(P,1)
         x,y = coordinates(P)

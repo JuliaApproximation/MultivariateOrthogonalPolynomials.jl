@@ -494,6 +494,7 @@ import ContinuumArrays: broadcastbasis, basis, coefficients
             w_0 = TriangleWeight(0,0,0)
             @test all(isone,w_0)
             @test !all(isone,TriangleWeight(0,0,1))
+            @test all(isone,w_0; dims=:)
             @test w_0 == w_0
             @test w_0 .* P == w_0 .* P
             @test w_0 .* P == P

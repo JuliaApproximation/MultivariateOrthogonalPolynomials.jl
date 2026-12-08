@@ -31,6 +31,7 @@ end
 DunklXuDiskWeight(β::T) where T = DunklXuDiskWeight{float(T),T}(β)
 
 ==(a::DunklXuDiskWeight, b::DunklXuDiskWeight) = a.β == b.β
+_all(::typeof(isone), w::DunklXuDiskWeight, ::Colon) = iszero(w.β)
 
 axes(P::DunklXuDiskWeight{T}) where T = (Inclusion(RadialUnitDisk{T}()),)
 

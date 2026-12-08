@@ -27,6 +27,8 @@ function getindex(w::ZernikeWeight, xy::StaticVector{2})
     (1-norm(xy)^2)^w.b
 end
 
+_all(::typeof(isone), w::ZernikeWeight, ::Colon) = iszero(w.b)
+
 
 abstract type AbstractZernike{T} <: BivariateOrthogonalPolynomial{T} end
 
