@@ -743,12 +743,12 @@ function _zernikeblocks((n, m)::NTuple{2,Int})
     2n-1
 end
 
-# dims is a non-empty tuple of pairs, listing the dimensions of the rows and columns of the slices
-function _zernikeslicesize(A::AbstractArray, dims::Tuple)
-    if !(dims isa Tuple{NTuple{2,Int},Vararg{NTuple{2,Int}}}) || !all(d -> allunique(d) && all(k -> 1 ≤ k ≤ ndims(A), d), dims)
-        throw(ArgumentError("dims must be a pair of dimensions of A or a non-empty tuple of such pairs, such as (1,3) or ((1,3),(2,4)), got $dims"))
+# dims is a non-empty tuple of pairs, listing the dimensions of the rows and columns of the slices of an array of size szs
+function _zernikeslicesize(szs::Dims, dims::Tuple)
+    if !(dims isa Tuple{NTuple{2,Int},Vararg{NTuple{2,Int}}}) || !all(d -> allunique(d) && all(k -> 1 ≤ k ≤ length(szs), d), dims)
+        throw(ArgumentError("dims must be a pair of dimensions of the array or a non-empty tuple of such pairs, such as (1,3) or ((1,3),(2,4)), got $dims"))
     end
-    map(k -> size(A, k), first(dims))
+    map(k -> szs[k], first(dims))
 end
 
 # allows FastTransforms.NDimsPlan to apply the transforms to slices
@@ -766,7 +766,7 @@ for (Trans, ITrans, trans, itrans, itrans_alias, name) in (
         plan_f = Symbol("plan_", f)
         plan_aliases = map(g -> Symbol("plan_", g), aliases)
         plan_doc = """
-            $(join(("$g(A, [b=0,] [dims])" for g in (plan_f, plan_aliases...)), "\n    "))
+            $(join(("$g(A, [b=0,] [dims])\n    $g(T, szs, [b=0,] [dims])" for g in (plan_f, plan_aliases...)), "\n    "))
 
         plans the transform from $desc, where the coefficients are stored as the `n × (4n-3)` matrix of a `ModalTrav`.
 
@@ -774,6 +774,9 @@ for (Trans, ITrans, trans, itrans, itrans_alias, name) in (
         in order to the slices of `A` spanned by each pair in `dims`: for example, `dims = ((1,3),)` acts on `A[:,k,:]` for every `k`,
         and `dims = ((1,3), (2,4))` acts on `A[:,k,:,l]` for every `k` and `l`, then on `A[k,:,l,:]`. When the transform is
         applied once, the pair can be given on its own, so `dims = (1,3)` is the same as `dims = ((1,3),)`.
+
+        Instead of an array `A`, the plan can be given the element type `T` and size `szs` of the arrays it acts on,
+        so that `$plan_f(A, args...)` is the same as `$plan_f(eltype(A), size(A), args...)`.
 
         See also [`$f`](@ref), which plans and applies the transform in one step.
         """
@@ -785,12 +788,13 @@ for (Trans, ITrans, trans, itrans, itrans_alias, name) in (
         it is faster to use [`$plan_f`](@ref) to plan the transform once.
         """
         @eval begin
-            @doc $plan_doc $plan_f(A::AbstractMatrix{T}, b::Number=0) where T = $Tr{float(real(T))}(_zernikeblocks(size(A)), b)
-            $plan_f(A::AbstractArray, dims::Tuple) = $plan_f(A, 0, dims)
-            $plan_f(A::AbstractArray{T}, b::Number, dims::Tuple) where T =
-                FastTransforms.NDimsPlan($Tr{float(real(T))}(_zernikeblocks(_zernikeslicesize(A, dims)), b), size(A), dims)
+            @doc $plan_doc $plan_f(::Type{T}, szs::Dims{2}, b::Number=0) where T = $Tr{float(real(T))}(_zernikeblocks(szs), b)
+            $plan_f(::Type{T}, szs::Dims, dims::Tuple) where T = $plan_f(T, szs, 0, dims)
+            $plan_f(::Type{T}, szs::Dims, b::Number, dims::Tuple) where T =
+                FastTransforms.NDimsPlan($Tr{float(real(T))}(_zernikeblocks(_zernikeslicesize(szs, dims)), b), szs, dims)
             # a single pair (i,j) is shorthand for ((i,j),)
-            $plan_f(A::AbstractArray, b::Number, dims::NTuple{2,Int}) = $plan_f(A, b, (dims,))
+            $plan_f(::Type{T}, szs::Dims, b::Number, dims::NTuple{2,Int}) where T = $plan_f(T, szs, b, (dims,))
+            $plan_f(A::AbstractArray, args...) = $plan_f(eltype(A), size(A), args...)
             @doc $doc $f(A::AbstractArray, args...) = $plan_f(A, args...) * A
         end
         for (g, plan_g) in zip(aliases, plan_aliases)

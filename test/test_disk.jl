@@ -130,6 +130,9 @@ import ContinuumArrays: broadcastbasis, basis, coefficients, itransform, plan_it
                 F, Fi = Trans{Float64}(N, b), ITrans{Float64}(N, b)
                 @test plan_f(randn(n, m), b) isa Trans{Float64}
                 @test plan_if(randn(n, m), b) isa ITrans{Float64}
+                # the plans can be given the element type and size of the arrays
+                @test plan_f(Float64, (n, m), b) isa Trans{Float64}
+                @test plan_if(ComplexF64, (n, m), b) isa ITrans{Float64}
 
                 for A in (randn(n, 3, m), randn(ComplexF64, n, 3, m))
                     P, Pi = plan_f(A, b, ((1,3),)), plan_if(A, b, ((1,3),))
@@ -142,6 +145,11 @@ import ContinuumArrays: broadcastbasis, basis, coefficients, itransform, plan_it
                     @test P * A ≈ B
                     @test Pi * A ≈ Bi
                     @test Pi * (P * A) ≈ inv(P) * (P * A) ≈ P \ (P * A) ≈ A
+                    Q, Qi = plan_f(eltype(A), size(A), b, ((1,3),)), plan_if(eltype(A), size(A), b, (1,3))
+                    @test Q isa FastTransforms.NDimsPlan && Q.dims == Qi.dims == ((1,3),)
+                    @test size(Q) == size(Qi) == size(A)
+                    @test Q * A ≈ B
+                    @test Qi * A ≈ Bi
                 end
 
                 # 4-array: A[:,k,:,j] then A[k,:,j,:]
@@ -156,6 +164,7 @@ import ContinuumArrays: broadcastbasis, basis, coefficients, itransform, plan_it
                 end
                 @test P * A ≈ B
                 @test plan_if(A, b, ((1,3), (2,4))) * B ≈ A
+                @test plan_if(ComplexF64, size(A), b, ((1,3), (2,4))) * B ≈ A
             end
 
             A = randn(n, 3, m)
@@ -191,6 +200,17 @@ import ContinuumArrays: broadcastbasis, basis, coefficients, itransform, plan_it
             @test_throws ArgumentError plan_zerniketransform(A, ((1,1),))
             @test_throws DimensionMismatch plan_zerniketransform(A, ((1,2),))
             @test_throws DimensionMismatch plan_zerniketransform(randn(n, m+1))
+
+            # without b, and for integer values
+            @test plan_zerniketransform(Float64, (n, m)) * A[:,2,:] ≈ plan_zerniketransform(A[:,2,:]) * A[:,2,:]
+            @test plan_zerniketransform(Float64, size(A), (1,3)) * A ≈ plan_zerniketransform(A, (1,3)) * A
+            @test plan_zerniketransform(Float64, size(A), ((1,3),)) * A ≈ plan_zerniketransform(A, ((1,3),)) * A
+            @test plan_zerniketransform(Int, (n, m)) isa ZernikeTransform{Float64}
+            @test plan_zerniketransform(Int, size(A), (1,3)) * A ≈ plan_zerniketransform(A, (1,3)) * A
+            @test_throws ArgumentError plan_zerniketransform(Float64, size(A), (1,4))
+            @test_throws ArgumentError plan_zerniketransform(Float64, size(A), ((1,1),))
+            @test_throws DimensionMismatch plan_zerniketransform(Float64, size(A), ((1,2),))
+            @test_throws DimensionMismatch plan_zerniketransform(Float64, (n, m+1))
         end
 
         @testset "planning and applying transforms" begin
